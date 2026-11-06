@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Limiter</string>
+    <string name="service_label">App Limiter（アプリ制限）</string>
+    <string name="service_description">前面に表示されたアプリを検知し、設定した時刻を過ぎていればブロック画面を表示してホームに戻します。画面の内容は収集・送信しません。</string>
+</resources>

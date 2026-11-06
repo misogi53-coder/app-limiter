@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 砂時計風のアイコン -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,30h32v4h-3v6c0,5 -4,9.5 -8.5,14c4.5,4.5 8.5,9 8.5,14v6h3v4H38v-4h3v-6c0,-5 4,-9.5 8.5,-14C45,49.5 41,45 41,40v-6h-3z" />
+    <path
+        android:fillColor="#3949AB"
+        android:pathData="M45,34v6c0,3 2.5,6.5 9,11.5c6.5,-5 9,-8.5 9,-11.5v-6z M54,58.5c-6.5,5 -9,8.5 -9,11.5v4h18v-4c0,-3 -2.5,-6.5 -9,-11.5z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,74h12l-6,-6z" />
+</vector>
