@@ -1,7 +1,5 @@
 package dev.applimiter.ui
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,8 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import dev.applimiter.LimiterAccessibilityService
 import dev.applimiter.LimiterStore
+import dev.applimiter.MonitorService
+import dev.applimiter.Permissions
 import dev.applimiter.Rule
 import dev.applimiter.Schedule
 import dev.applimiter.UnlockMode
@@ -68,9 +67,12 @@ fun MainScreen(store: LimiterStore) {
     var version by remember { mutableIntStateOf(0) }
     fun refresh() { version++ }
 
-    var serviceEnabled by remember { mutableStateOf(LimiterAccessibilityService.isEnabled(context)) }
+    var hasUsage by remember { mutableStateOf(Permissions.hasUsageAccess(context)) }
+    var hasOverlay by remember { mutableStateOf(Permissions.canDrawOverlays(context)) }
     LifecycleResumeEffect(Unit) {
-        serviceEnabled = LimiterAccessibilityService.isEnabled(context)
+        hasUsage = Permissions.hasUsageAccess(context)
+        hasOverlay = Permissions.canDrawOverlays(context)
+        MonitorService.startIfPossible(context)
         refresh()
         onPauseOrDispose { }
     }
@@ -141,7 +143,7 @@ fun MainScreen(store: LimiterStore) {
                 .fillMaxSize(),
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
-            if (!serviceEnabled) {
+            if (!hasUsage || !hasOverlay) {
                 item {
                     Card(
                         Modifier
@@ -155,22 +157,26 @@ fun MainScreen(store: LimiterStore) {
                             Icon(Icons.Filled.Warning, contentDescription = null)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "ユーザー補助サービスが無効です。有効にしないとブロックされません。",
+                                "次の許可をオンにしないとブロックされません。",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "「ダウンロードしたアプリ」→「App Limiter（アプリ制限）」をオンにしてください。" +
-                                    "選べない場合は、アプリ情報の右上メニューから「制限付き設定を許可」を先に行ってください。",
+                                "開いた画面で「App Limiter」を選び、許可をオンにして戻ってきてください。",
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            Spacer(Modifier.height(12.dp))
-                            Button(onClick = {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }) { Text("ユーザー補助設定を開く") }
+                            if (!hasUsage) {
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = {
+                                    context.startActivity(Permissions.usageAccessSettings())
+                                }) { Text("① 使用状況へのアクセスを許可") }
+                            }
+                            if (!hasOverlay) {
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = {
+                                    context.startActivity(Permissions.overlaySettings(context))
+                                }) { Text("② 他のアプリの上に重ねて表示を許可") }
+                            }
                         }
                     }
                 }

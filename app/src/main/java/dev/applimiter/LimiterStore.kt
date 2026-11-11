@@ -27,7 +27,7 @@ enum class UnlockMode {
 
 /**
  * 設定の保存先。SharedPreferences（端末内）に保存するので再起動後も残る。
- * AccessibilityService と画面は同じプロセスで動くため、同一インスタンスを共有する。
+ * 監視サービスと画面は同じプロセスで動くため、同一インスタンスを共有する。
  */
 class LimiterStore(context: Context) {
     private val prefs = context.applicationContext
