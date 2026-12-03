@@ -4,51 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
-<title>無音撮影テスト</title>
+<title>読書メモキャプチャ</title>
 <style>
   :root {
     --bg: #111;
+    --panel: #1c1c1c;
     --fg: #f2f2f2;
     --muted: #9a9a9a;
     --accent: #4f8cff;
     --danger: #ff6b6b;
+    --ok: #5ad17a;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
     font-family: system-ui, -apple-system, "Noto Sans JP", sans-serif; }
   body { display: flex; flex-direction: column; }
 
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 16px;
+    padding-top: calc(8px + env(safe-area-inset-top)); }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
+  #count { font-size: 13px; color: var(--muted); }
+  .icon { background: none; min-width: 0; padding: 8px; font-size: 20px; }
+
   #stage { position: relative; flex: 1; overflow: hidden; background: #000; }
   video, #shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  #shot { display: none; background: #000; }
+  #shot { display: none; }
   #shotWrap { position: absolute; inset: 0; overflow: auto; display: none; background: #000; }
   #shotWrap img { display: block; }
   #focusRing { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px;
     border: 2px solid #fff; border-radius: 50%; pointer-events: none; opacity: 0;
     transition: opacity .4s; }
 
+  #result { flex: 1; overflow: auto; padding: 8px 16px 16px; display: none; }
+  #result .page { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  #result p { font-size: 17px; line-height: 1.9; margin: 0 0 1em; white-space: pre-wrap; }
+
   #info { padding: 8px 16px; font-size: 13px; color: var(--muted); min-height: 2.6em;
     white-space: pre-line; }
   #info.error { color: var(--danger); }
 
-  #bar { display: flex; gap: 12px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  #bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
     justify-content: center; align-items: center; }
-  button { font: inherit; font-size: 16px; border: 0; border-radius: 12px; padding: 14px 18px;
-    background: #2a2a2a; color: var(--fg); min-width: 96px; }
+  button { font: inherit; font-size: 15px; border: 0; border-radius: 12px; padding: 13px 14px;
+    background: #2a2a2a; color: var(--fg); }
   button.primary { background: var(--accent); color: #fff; }
   button:disabled { opacity: .4; }
-  #shutter { width: 76px; height: 76px; min-width: 0; border-radius: 50%; padding: 0;
+  #shutter { width: 76px; height: 76px; border-radius: 50%; padding: 0;
     background: #fff; border: 5px solid #555; }
   .hidden { display: none !important; }
+
+  dialog { background: var(--panel); color: var(--fg); border: 0; border-radius: 16px;
+    width: min(520px, calc(100vw - 32px)); padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 17px; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  input { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid #3a3a3a; background: #111; color: var(--fg); }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  #setMsg { font-size: 13px; min-height: 1.4em; margin-top: 12px; white-space: pre-line; }
+  #setMsg.ok { color: var(--ok); }
+  #setMsg.error { color: var(--danger); }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+  #spinner { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.55); font-size: 15px; }
+  #spinner.on { display: flex; }
 </style>
 </head>
 <body>
+  <header>
+    <h1>読書メモキャプチャ</h1>
+    <span id="count"></span>
+    <button id="openSettings" class="icon" aria-label="設定">⚙</button>
+  </header>
+
   <div id="stage">
     <video id="video" playsinline muted autoplay></video>
     <div id="shotWrap"><img id="shotFull" alt="取り込んだ画像（等倍）"></div>
     <img id="shot" alt="取り込んだ画像">
     <div id="focusRing"></div>
+    <div id="spinner">文字起こし中…</div>
   </div>
+
+  <div id="result"></div>
 
   <div id="info">「カメラを起動」を押してください。</div>
 
@@ -56,38 +95,73 @@
     <button id="start" class="primary">カメラを起動</button>
     <button id="shutter" class="hidden" aria-label="撮影"></button>
     <button id="retake" class="hidden">撮り直す</button>
-    <button id="zoom" class="hidden">等倍で見る</button>
+    <button id="zoom" class="hidden">等倍</button>
+    <button id="more" class="hidden">次のページも撮る</button>
+    <button id="ocr" class="hidden primary">文字起こしへ</button>
+    <button id="restart" class="hidden primary">最初から撮る</button>
   </div>
+
+  <dialog id="settings">
+    <h2>設定</h2>
+    <label for="gasUrl">中継（GAS）のURL（…/exec で終わるもの）</label>
+    <input id="gasUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="token">合言葉（GASの APP_TOKEN と同じもの）</label>
+    <input id="token" type="text" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <button id="genToken" type="button">合言葉を作る</button>
+      <button id="copyToken" type="button">コピー</button>
+    </div>
+    <div id="setMsg"></div>
+    <div class="actions">
+      <button id="testConn" type="button">接続テスト</button>
+      <button id="saveSettings" type="button" class="primary">保存</button>
+    </div>
+  </dialog>
 
 <script>
 (() => {
+  const MAX_SHOTS = 4;
+  const SEND_LONG_EDGE = 1600;
+  const SEND_QUALITY = 0.85;
+
   const $ = (id) => document.getElementById(id);
   const video = $('video'), shot = $('shot'), shotWrap = $('shotWrap'), shotFull = $('shotFull');
-  const info = $('info'), ring = $('focusRing');
-  const btnStart = $('start'), btnShutter = $('shutter'), btnRetake = $('retake'), btnZoom = $('zoom');
+  const info = $('info'), ring = $('focusRing'), spinner = $('spinner'), result = $('result'), count = $('count');
+  const btn = {
+    start: $('start'), shutter: $('shutter'), retake: $('retake'), zoom: $('zoom'),
+    more: $('more'), ocr: $('ocr'), restart: $('restart'),
+  };
 
-  let stream = null, track = null, lastUrl = null, zoomed = false;
+  let stream = null, track = null, zoomed = false;
+  let shots = []; // { dataUrl, b64, w, h }
+
+  // ---------------------------------------------------------- 端末保存（失敗しても動くように）
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } },
+  };
 
   function say(msg, isError = false) {
     info.textContent = msg;
     info.classList.toggle('error', isError);
   }
-  function show(el, on) { el.classList.toggle('hidden', !on); }
+  function showOnly(...names) {
+    for (const [k, el] of Object.entries(btn)) el.classList.toggle('hidden', !names.includes(k));
+  }
+  function updateCount() {
+    count.textContent = shots.length ? `撮影 ${shots.length}/${MAX_SHOTS}` : '';
+  }
 
+  // ---------------------------------------------------------- カメラ
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
       say('このブラウザはカメラ映像に対応していません（https で開いているか確認）', true);
       return;
     }
     try {
-      // 音声は取らない。解像度はできるだけ高く。
       stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 4096 },
-          height: { ideal: 3072 },
-        },
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } },
       });
     } catch (e) {
       say('カメラを起動できませんでした：' + e.name + ' ' + e.message, true);
@@ -96,29 +170,34 @@
     track = stream.getVideoTracks()[0];
     video.srcObject = stream;
     await video.play().catch(() => {});
-
-    // 連続オートフォーカスに対応していれば使う
     try {
       const caps = track.getCapabilities?.() || {};
       if (caps.focusMode?.includes('continuous')) {
         await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
       }
     } catch (_) {}
-
-    show(btnStart, false);
-    show(btnShutter, true);
-    describeTrack();
+    showLive();
   }
 
-  function describeTrack() {
-    const s = track.getSettings();
-    const caps = track.getCapabilities?.() || {};
-    const focus = caps.focusMode ? caps.focusMode.join(', ') : '取得不可';
-    say(`映像：${video.videoWidth}×${video.videoHeight}（設定 ${s.width ?? '?'}×${s.height ?? '?'}）\n` +
-        `フォーカス：${focus}　映像をタップでピント合わせ`);
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null; track = null; video.srcObject = null;
   }
 
-  // 映像をタップしたらその位置にピントを合わせる（対応端末のみ）
+  function showLive() {
+    result.style.display = 'none';
+    $('stage').style.display = '';
+    shot.style.display = 'none';
+    shotWrap.style.display = 'none';
+    video.style.visibility = 'visible';
+    video.play().catch(() => {});
+    showOnly('shutter');
+    updateCount();
+    say(shots.length
+      ? `${shots.length + 1}枚目を撮ってください。映像をタップでピント合わせ`
+      : '映像をタップでピント合わせ。白いボタンで撮影');
+  }
+
   video.addEventListener('click', async (ev) => {
     if (!track) return;
     const r = video.getBoundingClientRect();
@@ -126,10 +205,9 @@
     ring.style.top = (ev.clientY - r.top) + 'px';
     ring.style.opacity = 1;
     setTimeout(() => { ring.style.opacity = 0; }, 700);
-
     const caps = track.getCapabilities?.() || {};
     const adv = {};
-    if (caps.pointsOfInterest !== undefined || 'pointsOfInterest' in (track.getSettings() || {})) {
+    if ('pointsOfInterest' in caps) {
       adv.pointsOfInterest = [{ x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height }];
     }
     if (caps.focusMode?.includes('single-shot')) adv.focusMode = 'single-shot';
@@ -138,76 +216,166 @@
     try { await track.applyConstraints({ advanced: [adv] }); } catch (_) {}
   });
 
-  // 撮影：映像の1コマを canvas に描いて JPEG にする。シャッター音は出ない。
-  async function capture() {
+  // 映像の1コマを canvas に描き、送信用サイズの JPEG にする。シャッター音は出ない。
+  function capture() {
     const w = video.videoWidth, h = video.videoHeight;
     if (!w || !h) { say('映像がまだ準備できていません', true); return; }
+    const scale = Math.min(1, SEND_LONG_EDGE / Math.max(w, h));
     const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', SEND_QUALITY);
+    shots.push({ dataUrl, b64: dataUrl.slice(dataUrl.indexOf(',') + 1), w: canvas.width, h: canvas.height });
+    showReview();
+  }
 
-    // OCR に送る想定のサイズ（長辺1600px・品質0.85）も作って比較できるようにする
-    const scale = Math.min(1, 1600 / Math.max(w, h));
-    const c2 = document.createElement('canvas');
-    c2.width = Math.round(w * scale); c2.height = Math.round(h * scale);
-    c2.getContext('2d').drawImage(canvas, 0, 0, c2.width, c2.height);
-    const small = await new Promise((res) => c2.toBlob(res, 'image/jpeg', 0.85));
-
-    if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(small);
-    shot.src = lastUrl;
-    shotFull.src = lastUrl;
-
+  function showReview() {
+    const last = shots[shots.length - 1];
+    shot.src = last.dataUrl; shotFull.src = last.dataUrl;
     video.pause();
     video.style.visibility = 'hidden';
     shot.style.display = 'block';
-    zoomed = false; shotWrap.style.display = 'none'; btnZoom.textContent = '等倍で見る';
-
-    show(btnShutter, false);
-    show(btnRetake, true);
-    show(btnZoom, true);
-    say(`取り込み：${w}×${h}（${kb(blob.size)}）\n` +
-        `送信用：${c2.width}×${c2.height}（${kb(small.size)}）を表示中。「等倍で見る」で文字が読めるか確認`);
+    zoomed = false; shotWrap.style.display = 'none'; btn.zoom.textContent = '等倍';
+    const names = ['retake', 'zoom', 'ocr'];
+    if (shots.length < MAX_SHOTS) names.push('more');
+    showOnly(...names);
+    updateCount();
+    say(shots.length < MAX_SHOTS
+      ? '見開きや続きのページがあれば「次のページも撮る」'
+      : `最大${MAX_SHOTS}枚まで撮りました`);
   }
 
-  function retake() {
-    shot.style.display = 'none';
-    shotWrap.style.display = 'none';
-    video.style.visibility = 'visible';
-    video.play().catch(() => {});
-    show(btnShutter, true);
-    show(btnRetake, false);
-    show(btnZoom, false);
-    describeTrack();
-  }
+  function retake() { shots.pop(); showLive(); }
+  function more() { showLive(); }
 
   function toggleZoom() {
     zoomed = !zoomed;
     shotWrap.style.display = zoomed ? 'block' : 'none';
     shot.style.display = zoomed ? 'none' : 'block';
-    btnZoom.textContent = zoomed ? '全体を見る' : '等倍で見る';
+    btn.zoom.textContent = zoomed ? '全体' : '等倍';
   }
 
-  const kb = (n) => (n / 1024).toFixed(0) + ' KB';
+  // ---------------------------------------------------------- 中継（GAS）呼び出し
+  async function callGas(action, extra = {}) {
+    const url = store.get('gasUrl'), token = store.get('token');
+    if (!url || !token) throw new Error('設定（⚙）で中継のURLと合言葉を入れてください');
+    // text/plain で送ると事前確認（preflight）が起きない
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token, ...extra }),
+    });
+    if (!res.ok) throw new Error('中継との通信に失敗しました（' + res.status + '）');
+    let data;
+    try { data = await res.json(); } catch (_) {
+      throw new Error('中継の応答を読めませんでした。URLと公開設定（アクセス：全員）を確認してください');
+    }
+    if (!data.ok) throw new Error(data.error || '不明なエラー');
+    return data;
+  }
 
-  btnStart.addEventListener('click', startCamera);
-  btnShutter.addEventListener('click', capture);
-  btnRetake.addEventListener('click', retake);
-  btnZoom.addEventListener('click', toggleZoom);
+  async function runOcr() {
+    if (!shots.length) return;
+    spinner.classList.add('on');
+    for (const b of Object.values(btn)) b.disabled = true;
+    say(`${shots.length}枚を送信中…`);
+    try {
+      const data = await callGas('ocr', { images: shots.map((s) => s.b64) });
+      // 画像は文字起こしが終わったら破棄する
+      shots = [];
+      showResult(data);
+    } catch (e) {
+      say(e.message, true);
+    } finally {
+      spinner.classList.remove('on');
+      for (const b of Object.values(btn)) b.disabled = false;
+    }
+  }
 
-  // 画面を離れたらカメラを止める（電池と発熱対策）
+  function showResult(data) {
+    stopCamera();
+    $('stage').style.display = 'none';
+    result.replaceChildren();
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.textContent = 'ページ：' + (data.page || '（読み取れず）');
+    result.append(page);
+    for (const para of data.paragraphs) {
+      const p = document.createElement('p');
+      p.textContent = para;
+      result.append(p);
+    }
+    result.style.display = 'block';
+    result.scrollTop = 0;
+    updateCount();
+    showOnly('restart');
+    say(`${data.paragraphs.length}段落を読み取りました。範囲選択は次のステップで作ります`);
+  }
+
+  async function restart() {
+    shots = [];
+    await startCamera();
+  }
+
+  // ---------------------------------------------------------- 設定
+  const dlg = $('settings'), setMsg = $('setMsg');
+  function setNote(msg, kind = '') { setMsg.textContent = msg; setMsg.className = kind; }
+
+  $('openSettings').addEventListener('click', () => {
+    $('gasUrl').value = store.get('gasUrl');
+    $('token').value = store.get('token');
+    setNote('');
+    dlg.showModal();
+  });
+  $('genToken').addEventListener('click', () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    $('token').value = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    setNote('新しい合言葉を作りました。GASの APP_TOKEN にも同じものを入れてください');
+  });
+  $('copyToken').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('token').value); setNote('コピーしました', 'ok'); }
+    catch (_) { $('token').select(); setNote('自動コピーできません。選択された文字を長押しでコピーしてください', 'error'); }
+  });
+  function saveFields() {
+    const ok = store.set('gasUrl', $('gasUrl').value.trim()) & store.set('token', $('token').value.trim());
+    if (!ok) setNote('この端末に保存できませんでした（シークレットモードでは保存できません）', 'error');
+    return ok;
+  }
+  $('saveSettings').addEventListener('click', () => { if (saveFields()) dlg.close(); });
+  $('testConn').addEventListener('click', async () => {
+    if (!saveFields()) return;
+    setNote('接続を確認中…');
+    try {
+      const d = await callGas('ping');
+      setNote('つながりました（モデル：' + d.model + '）', 'ok');
+    } catch (e) { setNote(e.message, 'error'); }
+  });
+
+  // ---------------------------------------------------------- 起動
+  btn.start.addEventListener('click', startCamera);
+  btn.shutter.addEventListener('click', capture);
+  btn.retake.addEventListener('click', retake);
+  btn.zoom.addEventListener('click', toggleZoom);
+  btn.more.addEventListener('click', more);
+  btn.ocr.addEventListener('click', runOcr);
+  btn.restart.addEventListener('click', restart);
+
+  // 画面を離れたらカメラを止める（撮った画像は残す）
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      stream = null; track = null;
-      video.srcObject = null;
-      shot.style.display = 'none'; shotWrap.style.display = 'none';
-      video.style.visibility = 'visible';
-      show(btnShutter, false); show(btnRetake, false); show(btnZoom, false); show(btnStart, true);
-      say('カメラを止めました。「カメラを起動」で再開します。');
+      stopCamera();
+      if (result.style.display !== 'block') {
+        showOnly('start');
+        say(shots.length
+          ? `カメラを止めました。撮った${shots.length}枚は残っています。「カメラを起動」で続けます`
+          : 'カメラを止めました。「カメラを起動」で再開します。');
+      }
     }
   });
+
+  if (!store.get('gasUrl') || !store.get('token')) {
+    say('最初に右上の⚙で、中継のURLと合言葉を設定してください。');
+  }
 })();
 </script>
 </body>

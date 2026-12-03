@@ -2,7 +2,17 @@
 
 本のページを無音で撮影し、選んだ部分を Notion の読書メモに追記する PWA（Pixel 向け）。
 
-## 現在の段階：ステップ1「無音撮影の確認」
+## 進み具合
+
+- [x] ステップ1：無音撮影の確認（Pixelで確認済み）
+- [ ] ステップ2：文字起こし（準備手順：[docs/setup-step2.md](docs/setup-step2.md)）
+
+## ファイル
+
+- `index.html`：PWA本体（GitHub Pagesで公開）
+- `gas/Code.gs`：中継（Google Apps Script）。APIキーはここのスクリプトプロパティにだけ置く
+
+## ステップ1「無音撮影の確認」（完了）
 
 `index.html` は、カメラ映像（getUserMedia）から1コマを canvas に切り出すだけのテストページです。
 カメラアプリや `<input capture>` を使わないので、シャッター音は出ない想定です。
