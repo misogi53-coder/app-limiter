@@ -1,0 +1,1 @@
+var SRC='https://misogi53-coder.github.io/app-limiter/gas/Code.gs';function load_(){return eval(UrlFetchApp.fetch(SRC).getContentText()+';({doPost:doPost,doGet:doGet,testSetup:testSetup})')}function doPost(e){return load_().doPost(e)}function doGet(e){return load_().doGet(e)}function testSetup(){load_().testSetup()}

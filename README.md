@@ -10,7 +10,8 @@
 ## ファイル
 
 - `index.html`：PWA本体（GitHub Pagesで公開）
-- `gas/Code.gs`：中継（Google Apps Script）。APIキーはここのスクリプトプロパティにだけ置く
+- `gas/Code.gs`：中継（Google Apps Script）の本体。GASからGitHub Pages経由で読み込まれる
+- `gas/loader.gs`：GASのエディタに貼る1行。APIキーはGASのスクリプトプロパティにだけ置く
 
 ## ステップ1「無音撮影の確認」（完了）
 
