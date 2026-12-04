@@ -73,6 +73,7 @@
 | 合言葉が一致しません | PWAの合言葉とGASの `APP_TOKEN` を見比べる（前後の空白に注意） |
 | 中継の応答を読めませんでした | URLが `/exec` で終わっているか、アクセスが「全員」か確認 |
 | Gemini API エラー（400/403） | `GEMINI_API_KEY` を確認。`testSetup` のログも見る |
+| Geminiが混み合っています（503） | Gemini側の一時的な混雑。自動で2回再試行し、予備モデル `gemini-flash-lite-latest` にも切り替えるが、それでも駄目なら少し待って再送 |
 | Gemini API エラー（404） | `GEMINI_MODEL` のモデル名が間違っている。消して既定値に戻す |
 | 引用制限で出力を止めました（RECITATION） | Geminiが著作物の長い再現を止めた。撮る範囲を狭めて試す |
 

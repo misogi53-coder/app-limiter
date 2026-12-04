@@ -309,7 +309,7 @@
     result.scrollTop = 0;
     updateCount();
     showOnly('restart');
-    say(`${data.paragraphs.length}段落を読み取りました。範囲選択は次のステップで作ります`);
+    say(`${data.paragraphs.length}段落を読み取りました（${data.model || "?"}）。範囲選択は次のステップで作ります`);
   }
 
   async function restart() {
